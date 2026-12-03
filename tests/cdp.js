@@ -16,7 +16,7 @@ async function launch(tmp) {
   const exe = BROWSERS.find((p) => fs.existsSync(p));
   if (!exe) throw new Error('No Edge or Chrome found. Set BROWSER_PATH.');
   fs.mkdirSync(tmp, { recursive: true });
-  const profile = path.join(tmp, 'profile');
+  const profile = path.join(tmp, 'profile-' + process.pid);
   fs.rmSync(profile, { recursive: true, force: true });
   const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', '--no-first-run', '--disable-gpu',
     '--disable-extensions', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' });
@@ -56,7 +56,11 @@ async function launch(tmp) {
   await send('Runtime.enable');
   await send('Log.enable');
   await send('Page.bringToFront');
-  const close = () => { try { ws.close(); } catch (e) { /* ignore */ } try { proc.kill(); } catch (e) { /* ignore */ } };
+  const close = () => {
+    try { ws.close(); } catch (e) { /* ignore */ }
+    try { proc.kill(); } catch (e) { /* ignore */ }
+    setTimeout(() => { try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) { /* in use */ } }, 1500);
+  };
   return { send, js, shot, viewport, errors, close, sleep };
 }
 

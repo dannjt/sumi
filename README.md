@@ -14,9 +14,9 @@ The loose files (`index.html`, `css/`, `js/`) work the same way.
 - Drag to rake the ink with a stylus.
 - Comb pulls a comb across the whole tray. The arrow picks the direction.
 - Surprise plays a pattern. Print lays a sheet of paper on the water and saves a PNG.
-- Keys: 1, 2, 3 pick the ink, C combs, Z undoes, P prints.
+- Keys: 1, 2, 3 pick the ink, C combs, Z undoes, P prints. With the tray focused, arrow keys move a cursor and Space drops ink.
 
-Your tray is saved in the browser. When the page is hosted, the address holds the pattern, so a link shares it.
+Your tray is saved in the browser. When the page is hosted, the address holds the pattern while it stays short enough, so a link shares it. A shared link never replaces your own tray.
 
 ## How it works
 

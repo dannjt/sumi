@@ -235,7 +235,7 @@ async function main() {
     await send('Emulation.setTouchEmulationEnabled', { enabled: false });
 
     /* ---------- screen sizes ---------- */
-    for (const [w, h, mobile] of [[320, 568, true], [375, 812, true], [412, 915, true], [768, 1024, true], [812, 375, true], [1024, 600, false], [1440, 900, false], [2560, 1300, false]]) {
+    for (const [w, h, mobile] of [[320, 568, true], [375, 812, true], [412, 915, true], [768, 1024, true], [812, 375, true], [667, 375, true], [740, 360, true], [1024, 600, false], [1440, 900, false], [2560, 1300, false]]) {
       await viewport(w, h, mobile);
       await open(diskUrl);
       await tap(0.5, 0.5);
@@ -249,10 +249,37 @@ async function main() {
       })()`);
       const ok = m.sw <= m.iw && m.tray[2] > 200 && Math.abs(m.tray[2] - m.tray[3]) < 2 && m.btnLeft >= 0 && m.btnRight <= m.iw && m.btnH >= 43;
       check(`${w}x${h}: fits, square tray, touch-size buttons`, ok, m);
-      if (m.sh > m.ih) console.log(`     note: ${w}x${h} scrolls vertically (${m.sh} > ${m.ih})`);
+      check(`${w}x${h}: no vertical scroll`, m.sh <= m.ih + 1, [m.sh, m.ih]);
       await shot(path.join(tmp, `ui-size-${w}x${h}.png`));
     }
     await viewport(1440, 900, false);
+
+    /* ---------- review fixes ---------- */
+    await open(diskUrl, { seen: false, pre: "localStorage.clear();" });
+    await sleep(700);
+    await js("document.getElementById('comb').click()");
+    check('a tool click skips the intro', await waitFor("document.body.dataset.intro === 'off'", 2000));
+    await open(diskUrl, { pre: "localStorage.clear();" });
+    await js("document.getElementById('print-open').focus(); document.getElementById('print-open').click()");
+    check('print moves focus to Save at once', (await js('document.activeElement.id')) === 'save');
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape' });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape' });
+    check('escape works while the print is still opening', await waitFor("document.body.dataset.print === 'closed'", 3000));
+    await js("document.getElementById('canvas').focus()");
+    for (const k of ['ArrowRight', 'ArrowRight', 'ArrowDown']) {
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key: k });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key: k });
+    }
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', text: ' ' });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ' });
+    await sleep(500);
+    check('arrow keys then space drop ink', (await num('ops')) === 1);
+    for (let i = 0; i < 3; i++) await tap(0.2 + i * 0.2, 0.5);
+    await js("document.getElementById('clear').click()");
+    await tap(0.5, 0.5);
+    await sleep(1000);
+    const small = await js("localStorage.getItem('sumi.p').length");
+    check('a saved tray leaves out cleared ink', small < 80, small);
 
     /* ---------- reduced motion ---------- */
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
@@ -314,6 +341,20 @@ async function main() {
       const before = [await num('ops'), await num('verts')];
       await open(url + hash);
       check('http: opening the link restores it', (await num('ops')) === before[0] && (await num('verts')) === before[1]);
+      await open(url, { pre: "localStorage.clear();localStorage.setItem('sumi.seen','1');" });
+      for (let i = 0; i < 3; i++) await tap(0.2 + i * 0.2, 0.3);
+      await sleep(900);
+      const mine = await num('ops');
+      const shared = await js("(() => { const C = SumiCore; return C.encode([C.dropOp(0.5, 0.5, 0.1, 0)]); })()");
+      await open(url + '#p=' + shared);
+      check('http: a shared link shows its own pattern', (await num('ops')) === 1);
+      await tap(0.3, 0.3);
+      await sleep(900);
+      await open(url);
+      check('http: a shared link does not replace your own tray', (await num('ops')) === mine, [mine, await num('ops')]);
+      const other = await js("(() => { const C = SumiCore; return C.encode([C.dropOp(0.2, 0.2, 0.1, 1), C.dropOp(0.7, 0.7, 0.1, 0)]); })()");
+      await js(`location.hash = '#p=${'${other}'}'`.replace('${other}', other));
+      check('http: changing the address in an open tab loads the new pattern', await waitFor("document.body.dataset.ops === '2'", 2000));
       await open(url + '#p=garbage!!', { pre: "localStorage.clear();localStorage.setItem('sumi.seen','1');" });
       check('http: a bad link gives an empty tray', (await num('ops')) === 0);
       await open(url + '#p=' + 'A'.repeat(130000), { pre: "localStorage.clear();localStorage.setItem('sumi.seen','1');" });

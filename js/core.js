@@ -267,8 +267,16 @@
 
   const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 
-  /* strict: anything odd gives an empty list */
-  function decode(text) {
+  /* ink that was cleared can never come back, so a saved copy leaves it out */
+  function compact(ops) {
+    let k = -1;
+    for (let i = 0; i < ops.length; i++) if (ops[i].t === 'x') k = i;
+    return k < 0 ? ops : ops.slice(k + 1);
+  }
+
+  /* strict: anything odd gives an empty list. maxPath (in tray widths) refuses patterns
+     whose strokes would take too long to replay, for links from strangers */
+  function decode(text, maxPath) {
     try {
       if (typeof text !== 'string' || text.length === 0 || text.length > 2500000) return [];
       if (!/^[A-Za-z0-9_-]+$/.test(text)) return [];
@@ -292,6 +300,14 @@
         } else if (r[0] === 3 && r.length === 1) {
           ops.push({ t: 'x' });
         } else return [];
+      }
+      if (maxPath) {
+        let path = 0;
+        for (const o of ops) {
+          if (o.t !== 's') continue;
+          for (let i = 2; i + 1 < o.p.length; i += 2) path += Math.hypot(o.p[i] - o.p[i - 2], o.p[i + 1] - o.p[i - 1]);
+        }
+        if (path > maxPath * Q) return [];
       }
       return ops;
     } catch (e) {
@@ -384,6 +400,6 @@
   return {
     Q, EDGE, MAX_VERTS, MAX_OPS, MAX_STROKE, R_MIN, R_MAX, SIGMA, MIN_MOVE, INK, DIRS,
     toGrid, emptyState, cloneState, vertexCount, circle, area, resample, simplify, tidy,
-    drop, comb, swirl, segment, step, replay, encode, decode, mulberry32, dropOp, pathStroke, surprise, intro
+    drop, comb, swirl, segment, step, replay, encode, compact, decode, mulberry32, dropOp, pathStroke, surprise, intro
   };
 });

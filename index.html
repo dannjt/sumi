@@ -12,13 +12,13 @@
 </head>
 <body>
 <header>
-  <h1 id="mark">sumi</h1>
-  <p class="hint" id="hint">Tap to drop. Hold to grow it. Drag to rake.</p>
+  <h1><button id="mark" class="mark" aria-label="sumi. Replay the opening">sumi</button></h1>
+  <p class="hint" id="hint">Press to drop ink. Hold to grow it. Drag to rake.</p>
 </header>
 <main>
   <div class="stage">
     <div class="tray" id="tray">
-      <canvas id="canvas" tabindex="0" role="img" aria-label="A tray of still water with floating ink. Tap to drop ink, drag to rake it."></canvas>
+      <canvas id="canvas" tabindex="0" role="application" aria-label="Ink tray. Press to drop ink, drag to rake. With a keyboard, arrow keys move the cursor and Space drops ink."></canvas>
       <div class="print" id="print" hidden>
         <canvas id="print-canvas" role="img" aria-label="Paper print of the ink pattern"></canvas>
       </div>
@@ -26,9 +26,9 @@
   </div>
   <div class="rail" id="rail" role="toolbar" aria-label="Tools">
     <div class="inks" role="group" aria-label="Ink">
-      <button class="ink" data-ink="0" aria-pressed="true" aria-label="Sumi ink" title="Sumi (1)"></button>
-      <button class="ink" data-ink="1" aria-pressed="false" aria-label="Vermilion ink" title="Vermilion (2)"></button>
-      <button class="ink" data-ink="2" aria-pressed="false" aria-label="Clear water" title="Water (3)"></button>
+      <button class="ink" data-ink="0" aria-pressed="true" title="Sumi, black ink (1)">Sumi</button>
+      <button class="ink" data-ink="1" aria-pressed="false" title="Vermilion, red ink (2)">Vermilion</button>
+      <button class="ink" data-ink="2" aria-pressed="false" title="Clear water, pushes ink apart (3)">Water</button>
     </div>
     <div class="row">
       <button id="comb" title="Pull a comb across (C)">Comb</button>

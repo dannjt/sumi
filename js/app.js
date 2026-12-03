@@ -17,6 +17,9 @@
   const SEEDS = [38, 2, 40, 36, 11, 42];
   const SAVE_KEY = 'sumi.p';
   const SEEN_KEY = 'sumi.seen';
+  const HINT = 'Press to drop ink. Hold to grow it. Drag to rake.';
+  const HASH_MAX = 20000;
+  const LINK_MAX_PATH = 40;   // tray widths of raking a link may ask for
 
   let ops = [];
   let state = Core.emptyState();
@@ -34,6 +37,9 @@
   let saveTimer = 0;
   let printState = 'closed';
   let printTimers = [];
+  let fromLink = false;     // the tray came from a shared link, so keep it out of local storage
+  let tooBig = false;
+  let keyCursor = false;
 
   const ease = (t) => 1 - Math.pow(1 - t, 3);
   const say = (text) => { $('status').textContent = text; };
@@ -50,9 +56,10 @@
     document.body.dataset.intro = intro ? 'on' : 'off';
     const last = ops[ops.length - 1];
     document.body.dataset.last = last ? last.t + (last.t === 'd' ? ':' + last.r : '') : '';
-    $('hint').hidden = ops.length > 0 || intro;
-    $('undo').disabled = ops.length === 0;
-    $('clear').disabled = ops.length === 0 || ops[ops.length - 1].t === 'x';
+    $('hint').textContent = tooBig ? 'Too big to save. Print it to keep it.' : HINT;
+    $('hint').hidden = !tooBig && (ops.length > 0 || intro);
+    $('undo').disabled = !intro && ops.length === 0;
+    $('clear').disabled = !intro && (ops.length === 0 || ops[ops.length - 1].t === 'x');
   }
 
   function rebuild() {
@@ -76,12 +83,19 @@
 
   function save() {
     if (intro) return;
-    const code = Core.encode(ops);
+    const kept = Core.compact(ops);
+    const code = Core.encode(kept);
     /* never overwrite a good save with one that would not load back */
-    if (Core.decode(code).length !== ops.length) return;
-    try { localStorage.setItem(SAVE_KEY, code); } catch (e) { /* storage may be off */ }
+    if (Core.decode(code).length !== kept.length) {
+      if (!tooBig) { tooBig = true; mirror(); }
+      return;
+    }
+    if (tooBig) { tooBig = false; mirror(); }
+    if (!fromLink) {
+      try { localStorage.setItem(SAVE_KEY, code); } catch (e) { /* storage may be off */ }
+    }
     if (hosted) {
-      try { history.replaceState(null, '', ops.length && code.length <= 6000 ? '#p=' + code : location.pathname + location.search); } catch (e) { /* ignore */ }
+      try { history.replaceState(null, '', kept.length && code.length <= HASH_MAX ? '#p=' + code : location.pathname + location.search); } catch (e) { /* ignore */ }
     }
   }
 
@@ -154,6 +168,7 @@
     const overlay = {};
     if (drag && drag.mode === 'hold') overlay.ring = { x: drag.x, y: drag.y, r: holdRadius(now), k: ink };
     if (drag && drag.mode === 'rake' && lastPos) overlay.cursor = lastPos;
+    else if (!drag && keyCursor && lastPos) overlay.cursor = lastPos;
     view.draw(anim ? shown : state, overlay);
     if (anim || queue.length || drag || intro) kick();
   }
@@ -173,6 +188,7 @@
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button > 0 || drag) return;
     e.preventDefault();
+    keyCursor = false;
     if (intro) { endIntro(); return; }
     if (printState !== 'closed') return;
     queue = [];
@@ -242,6 +258,7 @@
   canvas.addEventListener('lostpointercapture', (e) => endDrag(e, true));
   canvas.addEventListener('pointerleave', () => { if (!drag) { lastPos = null; kick(); } });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('blur', () => { keyCursor = false; kick(); });
 
   /* ---------- tools ---------- */
 
@@ -261,7 +278,10 @@
 
   function busy() { return intro || printState !== 'closed' || !!drag; }
 
+  function skipIntro() { if (intro) endIntro(); }
+
   function doComb() {
+    skipIntro();
     if (busy()) return;
     queue = [];
     play({ t: 'c', a: dir, s: COMB_SPACING[combCount++ % COMB_SPACING.length] });
@@ -270,6 +290,7 @@
   $('comb').addEventListener('click', doComb);
 
   function doUndo() {
+    skipIntro();
     if (busy() || !ops.length) return;
     queue = [];
     finishAnim();
@@ -282,6 +303,7 @@
   $('undo').addEventListener('click', doUndo);
 
   function doClear() {
+    skipIntro();
     if (busy() || !ops.length || ops[ops.length - 1].t === 'x') return;
     queue = [];
     play({ t: 'x' });
@@ -290,6 +312,7 @@
   $('clear').addEventListener('click', doClear);
 
   function doSurprise() {
+    skipIntro();
     if (busy()) return;
     queue = [];
     if (ops.length && ops[ops.length - 1].t !== 'x') play({ t: 'x' });
@@ -326,6 +349,7 @@
     if (!auto) {
       $('rail').hidden = true;
       $('print-bar').hidden = false;
+      $('save').focus({ preventScroll: true });
     }
     mirror();
     const wait = reduce.matches ? 0 : 760;
@@ -349,7 +373,7 @@
   function introPrint() { openPrint(true); }
 
   function closePrint() {
-    if (printState !== 'open') return;
+    if (printState !== 'open' && !(printState === 'opening' && !intro)) return;
     clearPrintTimers();
     const el = $('print');
     el.classList.remove('down', 'lifted');
@@ -377,7 +401,7 @@
     }, 'image/png');
   }
 
-  $('print-open').addEventListener('click', () => { if (!busy()) openPrint(false); });
+  $('print-open').addEventListener('click', () => { skipIntro(); if (!busy()) openPrint(false); });
   $('close').addEventListener('click', closePrint);
   $('save').addEventListener('click', savePng);
 
@@ -430,7 +454,17 @@
     else if (key === 'z') doUndo();
     else if (key === 'p') { if (!busy()) openPrint(false); }
     else if (key === 'c') doComb();
-    else if ((key === ' ' || key === 'enter') && document.activeElement === canvas) {
+    else if (key.indexOf('arrow') === 0 && document.activeElement === canvas) {
+      e.preventDefault();
+      const stepSize = e.shiftKey ? 0.01 : 0.04;
+      const p = lastPos || { x: 0.5, y: 0.5 };
+      lastPos = {
+        x: clamp01(p.x + (key === 'arrowright' ? stepSize : key === 'arrowleft' ? -stepSize : 0)),
+        y: clamp01(p.y + (key === 'arrowdown' ? stepSize : key === 'arrowup' ? -stepSize : 0))
+      };
+      keyCursor = true;
+      kick();
+    } else if ((key === ' ' || key === 'enter') && document.activeElement === canvas) {
       e.preventDefault();
       const p = lastPos || { x: 0.5, y: 0.5 };
       if (!busy()) { play({ t: 'd', x: Core.toGrid(p.x), y: Core.toGrid(p.y), r: Math.round(0.07 * Q), k: ink }); say('Dropped'); }
@@ -447,9 +481,12 @@
   window.addEventListener('resize', fit);
 
   function loadSaved() {
-    let code = '';
-    if (hosted && location.hash.indexOf('#p=') === 0 && location.hash.length <= 8003) code = location.hash.slice(3);
-    let list = Core.decode(code);
+    let list = [];
+    fromLink = false;
+    if (hosted && location.hash.indexOf('#p=') === 0 && location.hash.length <= HASH_MAX + 3) {
+      list = Core.decode(location.hash.slice(3), LINK_MAX_PATH);
+      fromLink = list.length > 0;
+    }
     if (!list.length) {
       try { list = Core.decode(localStorage.getItem(SAVE_KEY) || ''); } catch (e) { list = []; }
     }
@@ -469,6 +506,14 @@
   try { seen = localStorage.getItem(SEEN_KEY) === '1'; } catch (e) { /* ignore */ }
   if (!ops.length && !seen && !reduce.matches) startIntro();
   else kick();
+  window.addEventListener('hashchange', () => {
+    if (!hosted || busy()) return;
+    queue = [];
+    finishAnim();
+    loadSaved();
+    mirror();
+    kick();
+  });
   window.addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
 })();

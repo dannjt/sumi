@@ -184,3 +184,20 @@ test('long patterns still load, and too-long ones are refused whole', () => {
   assert.equal(C.decode(C.encode([stroke])).length, 1);
   assert.deepEqual(C.decode(C.encode([{ t: 's', p: stroke.p.concat([1, 2]) }])), []);
 });
+
+test('compact leaves out cleared ink and keeps the same picture', () => {
+  const ops = [C.dropOp(0.3, 0.3, 0.1, 0), { t: 'x' }, C.dropOp(0.6, 0.6, 0.08, 1), { t: 'c', a: 0, s: 150 }];
+  assert.equal(C.compact(ops).length, 2);
+  assert.deepEqual(C.replay(C.compact(ops)), C.replay(ops));
+  assert.equal(C.compact([C.dropOp(0.5, 0.5, 0.1, 0)]).length, 1);
+  assert.equal(C.compact([{ t: 'x' }]).length, 0);
+});
+
+test('links from strangers cannot ask for enormous raking', () => {
+  const long = { t: 's', p: [] };
+  for (let i = 0; i < 40; i++) long.p.push(i % 2 ? 4096 : 0, i % 2 ? 4096 : 0);
+  const code = C.encode([long]);
+  assert.equal(C.decode(code).length, 1);
+  assert.deepEqual(C.decode(code, 40), []);
+  assert.equal(C.decode(C.encode(C.surprise(2)), 40).length > 0, true);
+});

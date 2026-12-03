@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NS/5AHXEt/fNSrUuV20R3IrvmCPeqWtrYUCy70iAemQ=' 'sha256-VacSK70DqV7m0PGk9t7U6gaaPao/EwOWxmdFmf+L9t8=' 'sha256-y00Eoza5zh/gxbZI04Lr13gsKxCdhDa9COKbN9zGzhA='; style-src 'sha256-pPMARis1Azukah37vrYip6yV7129Naw60d31guw6ww4=' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SfDRRb3OE0qVSqMXGga1jx8Xj2rK07Xu9tNBp8HnpVQ=' 'sha256-VacSK70DqV7m0PGk9t7U6gaaPao/EwOWxmdFmf+L9t8=' 'sha256-OsYc2rrLE8Q5NzVwAHOhyOJ8DSS2qt1he6qWnJ6s4C8='; style-src 'sha256-mO6RWdVZzR50KlUnX1y9d1W4/4eoRHDhCvd/HbVt2ro=' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>sumi</title>
 <meta name="description" content="Drop ink on water. Rake it. Pull a print.">
 <meta name="theme-color" content="#F3EEE4">
@@ -12,12 +12,13 @@
 :root {
   --paper: #F3EEE4;
   --ink: #1B1A19;
-  --muted: #766F65;
+  --muted: #655E55;
   --line: rgba(27, 26, 25, 0.18);
   --accent: #D9432B;
+  --accent-text: #B03020;
   --water: #E9E3D6;
   --font: "Shippori Mincho", Georgia, "Times New Roman", serif;
-  --tray: min(calc(100vw - 32px), calc(100svh - 308px));
+  --tray: min(calc(100vw - 32px), calc(100svh - 316px));
 }
 
 * { box-sizing: border-box; }
@@ -27,7 +28,7 @@ html { background: var(--paper); }
 body {
   margin: 0;
   min-height: 100svh;
-  padding: 12px 16px 24px;
+  padding: 12px 16px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -41,19 +42,22 @@ body {
 
 header {
   width: var(--tray);
-  min-width: 260px;
+  min-width: 240px;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 16px;
 }
-h1 {
-  margin: 0;
+h1 { margin: 0; font: inherit; }
+.mark {
+  min-height: 40px;
+  padding: 0 8px 0 0;
+  border: 0;
   font: 500 1.75rem/1 var(--font);
   letter-spacing: 0.02em;
-  cursor: pointer;
 }
+.mark:hover { border: 0; }
 .hint { margin: 0; color: var(--muted); font-size: 0.8125rem; text-align: right; }
 
 main {
@@ -65,7 +69,7 @@ main {
 
 .tray {
   position: relative;
-  width: max(var(--tray), 260px);
+  width: max(var(--tray), 240px);
   aspect-ratio: 1;
   background: var(--water);
   border: 1px solid var(--line);
@@ -86,7 +90,7 @@ canvas#canvas {
 canvas#canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .rail {
-  width: max(var(--tray), 260px);
+  width: max(var(--tray), 240px);
   display: grid;
   gap: 8px;
 }
@@ -111,26 +115,31 @@ button:hover { border-color: var(--ink); }
 button:active { transform: translateY(1px); }
 button:disabled { opacity: 0.4; cursor: default; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-button.accent { border-color: var(--accent); color: var(--accent); }
-button.accent:hover { background: var(--accent); color: var(--paper); }
+button.accent { border-color: var(--accent); color: var(--accent-text); }
+button.accent:hover { background: var(--accent-text); color: var(--paper); }
 #dir { min-width: 44px; padding: 8px; }
 
 .inks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .ink {
-  position: relative;
-  height: 44px;
-  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 60px;
+  padding: 4px;
   background: var(--water);
+  font-size: 0.75rem;
 }
 .ink::before {
   content: "";
-  position: absolute;
-  inset: 8px calc(50% - 14px);
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: var(--ink);
 }
 .ink[data-ink="1"]::before { background: var(--accent); }
-.ink[data-ink="2"]::before { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
+.ink[data-ink="2"]::before { background: var(--paper); box-shadow: inset 0 0 0 2px var(--muted); }
 .ink[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
 /* the paper print: a little bigger than the tray so the rough edge hides the water */
@@ -160,7 +169,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
 }
 
 /* wide screens: the tray gets the height, the tools sit beside it */
-@media (min-width: 760px) and (min-aspect-ratio: 11/10) {
+@media (min-width: 560px) and (min-aspect-ratio: 11/10) {
   :root { --tray: min(calc(100svh - 120px), calc(100vw - 340px)); }
   body { padding-top: 16px; }
   main { flex-direction: row; align-items: flex-start; gap: 32px; }
@@ -169,7 +178,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
 }
 
 @media (max-width: 380px) {
-  :root { --tray: min(calc(100vw - 24px), calc(100svh - 308px)); }
+  :root { --tray: min(calc(100vw - 24px), calc(100svh - 316px)); }
   body { padding-inline: 12px; }
 }
 
@@ -180,13 +189,13 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
 </head>
 <body>
 <header>
-  <h1 id="mark">sumi</h1>
-  <p class="hint" id="hint">Tap to drop. Hold to grow it. Drag to rake.</p>
+  <h1><button id="mark" class="mark" aria-label="sumi. Replay the opening">sumi</button></h1>
+  <p class="hint" id="hint">Press to drop ink. Hold to grow it. Drag to rake.</p>
 </header>
 <main>
   <div class="stage">
     <div class="tray" id="tray">
-      <canvas id="canvas" tabindex="0" role="img" aria-label="A tray of still water with floating ink. Tap to drop ink, drag to rake it."></canvas>
+      <canvas id="canvas" tabindex="0" role="application" aria-label="Ink tray. Press to drop ink, drag to rake. With a keyboard, arrow keys move the cursor and Space drops ink."></canvas>
       <div class="print" id="print" hidden>
         <canvas id="print-canvas" role="img" aria-label="Paper print of the ink pattern"></canvas>
       </div>
@@ -194,9 +203,9 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   </div>
   <div class="rail" id="rail" role="toolbar" aria-label="Tools">
     <div class="inks" role="group" aria-label="Ink">
-      <button class="ink" data-ink="0" aria-pressed="true" aria-label="Sumi ink" title="Sumi (1)"></button>
-      <button class="ink" data-ink="1" aria-pressed="false" aria-label="Vermilion ink" title="Vermilion (2)"></button>
-      <button class="ink" data-ink="2" aria-pressed="false" aria-label="Clear water" title="Water (3)"></button>
+      <button class="ink" data-ink="0" aria-pressed="true" title="Sumi, black ink (1)">Sumi</button>
+      <button class="ink" data-ink="1" aria-pressed="false" title="Vermilion, red ink (2)">Vermilion</button>
+      <button class="ink" data-ink="2" aria-pressed="false" title="Clear water, pushes ink apart (3)">Water</button>
     </div>
     <div class="row">
       <button id="comb" title="Pull a comb across (C)">Comb</button>
@@ -489,8 +498,16 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
 
   const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 
-  /* strict: anything odd gives an empty list */
-  function decode(text) {
+  /* ink that was cleared can never come back, so a saved copy leaves it out */
+  function compact(ops) {
+    let k = -1;
+    for (let i = 0; i < ops.length; i++) if (ops[i].t === 'x') k = i;
+    return k < 0 ? ops : ops.slice(k + 1);
+  }
+
+  /* strict: anything odd gives an empty list. maxPath (in tray widths) refuses patterns
+     whose strokes would take too long to replay, for links from strangers */
+  function decode(text, maxPath) {
     try {
       if (typeof text !== 'string' || text.length === 0 || text.length > 2500000) return [];
       if (!/^[A-Za-z0-9_-]+$/.test(text)) return [];
@@ -514,6 +531,14 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
         } else if (r[0] === 3 && r.length === 1) {
           ops.push({ t: 'x' });
         } else return [];
+      }
+      if (maxPath) {
+        let path = 0;
+        for (const o of ops) {
+          if (o.t !== 's') continue;
+          for (let i = 2; i + 1 < o.p.length; i += 2) path += Math.hypot(o.p[i] - o.p[i - 2], o.p[i + 1] - o.p[i - 1]);
+        }
+        if (path > maxPath * Q) return [];
       }
       return ops;
     } catch (e) {
@@ -606,7 +631,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   return {
     Q, EDGE, MAX_VERTS, MAX_OPS, MAX_STROKE, R_MIN, R_MAX, SIGMA, MIN_MOVE, INK, DIRS,
     toGrid, emptyState, cloneState, vertexCount, circle, area, resample, simplify, tidy,
-    drop, comb, swirl, segment, step, replay, encode, decode, mulberry32, dropOp, pathStroke, surprise, intro
+    drop, comb, swirl, segment, step, replay, encode, compact, decode, mulberry32, dropOp, pathStroke, surprise, intro
   };
 });
 </script>
@@ -815,6 +840,9 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   const SEEDS = [38, 2, 40, 36, 11, 42];
   const SAVE_KEY = 'sumi.p';
   const SEEN_KEY = 'sumi.seen';
+  const HINT = 'Press to drop ink. Hold to grow it. Drag to rake.';
+  const HASH_MAX = 20000;
+  const LINK_MAX_PATH = 40;   // tray widths of raking a link may ask for
 
   let ops = [];
   let state = Core.emptyState();
@@ -832,6 +860,9 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   let saveTimer = 0;
   let printState = 'closed';
   let printTimers = [];
+  let fromLink = false;     // the tray came from a shared link, so keep it out of local storage
+  let tooBig = false;
+  let keyCursor = false;
 
   const ease = (t) => 1 - Math.pow(1 - t, 3);
   const say = (text) => { $('status').textContent = text; };
@@ -848,9 +879,10 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
     document.body.dataset.intro = intro ? 'on' : 'off';
     const last = ops[ops.length - 1];
     document.body.dataset.last = last ? last.t + (last.t === 'd' ? ':' + last.r : '') : '';
-    $('hint').hidden = ops.length > 0 || intro;
-    $('undo').disabled = ops.length === 0;
-    $('clear').disabled = ops.length === 0 || ops[ops.length - 1].t === 'x';
+    $('hint').textContent = tooBig ? 'Too big to save. Print it to keep it.' : HINT;
+    $('hint').hidden = !tooBig && (ops.length > 0 || intro);
+    $('undo').disabled = !intro && ops.length === 0;
+    $('clear').disabled = !intro && (ops.length === 0 || ops[ops.length - 1].t === 'x');
   }
 
   function rebuild() {
@@ -874,12 +906,19 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
 
   function save() {
     if (intro) return;
-    const code = Core.encode(ops);
+    const kept = Core.compact(ops);
+    const code = Core.encode(kept);
     /* never overwrite a good save with one that would not load back */
-    if (Core.decode(code).length !== ops.length) return;
-    try { localStorage.setItem(SAVE_KEY, code); } catch (e) { /* storage may be off */ }
+    if (Core.decode(code).length !== kept.length) {
+      if (!tooBig) { tooBig = true; mirror(); }
+      return;
+    }
+    if (tooBig) { tooBig = false; mirror(); }
+    if (!fromLink) {
+      try { localStorage.setItem(SAVE_KEY, code); } catch (e) { /* storage may be off */ }
+    }
     if (hosted) {
-      try { history.replaceState(null, '', ops.length && code.length <= 6000 ? '#p=' + code : location.pathname + location.search); } catch (e) { /* ignore */ }
+      try { history.replaceState(null, '', kept.length && code.length <= HASH_MAX ? '#p=' + code : location.pathname + location.search); } catch (e) { /* ignore */ }
     }
   }
 
@@ -952,6 +991,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
     const overlay = {};
     if (drag && drag.mode === 'hold') overlay.ring = { x: drag.x, y: drag.y, r: holdRadius(now), k: ink };
     if (drag && drag.mode === 'rake' && lastPos) overlay.cursor = lastPos;
+    else if (!drag && keyCursor && lastPos) overlay.cursor = lastPos;
     view.draw(anim ? shown : state, overlay);
     if (anim || queue.length || drag || intro) kick();
   }
@@ -971,6 +1011,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button > 0 || drag) return;
     e.preventDefault();
+    keyCursor = false;
     if (intro) { endIntro(); return; }
     if (printState !== 'closed') return;
     queue = [];
@@ -1040,6 +1081,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   canvas.addEventListener('lostpointercapture', (e) => endDrag(e, true));
   canvas.addEventListener('pointerleave', () => { if (!drag) { lastPos = null; kick(); } });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('blur', () => { keyCursor = false; kick(); });
 
   /* ---------- tools ---------- */
 
@@ -1059,7 +1101,10 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
 
   function busy() { return intro || printState !== 'closed' || !!drag; }
 
+  function skipIntro() { if (intro) endIntro(); }
+
   function doComb() {
+    skipIntro();
     if (busy()) return;
     queue = [];
     play({ t: 'c', a: dir, s: COMB_SPACING[combCount++ % COMB_SPACING.length] });
@@ -1068,6 +1113,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   $('comb').addEventListener('click', doComb);
 
   function doUndo() {
+    skipIntro();
     if (busy() || !ops.length) return;
     queue = [];
     finishAnim();
@@ -1080,6 +1126,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   $('undo').addEventListener('click', doUndo);
 
   function doClear() {
+    skipIntro();
     if (busy() || !ops.length || ops[ops.length - 1].t === 'x') return;
     queue = [];
     play({ t: 'x' });
@@ -1088,6 +1135,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   $('clear').addEventListener('click', doClear);
 
   function doSurprise() {
+    skipIntro();
     if (busy()) return;
     queue = [];
     if (ops.length && ops[ops.length - 1].t !== 'x') play({ t: 'x' });
@@ -1124,6 +1172,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
     if (!auto) {
       $('rail').hidden = true;
       $('print-bar').hidden = false;
+      $('save').focus({ preventScroll: true });
     }
     mirror();
     const wait = reduce.matches ? 0 : 760;
@@ -1147,7 +1196,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   function introPrint() { openPrint(true); }
 
   function closePrint() {
-    if (printState !== 'open') return;
+    if (printState !== 'open' && !(printState === 'opening' && !intro)) return;
     clearPrintTimers();
     const el = $('print');
     el.classList.remove('down', 'lifted');
@@ -1175,7 +1224,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
     }, 'image/png');
   }
 
-  $('print-open').addEventListener('click', () => { if (!busy()) openPrint(false); });
+  $('print-open').addEventListener('click', () => { skipIntro(); if (!busy()) openPrint(false); });
   $('close').addEventListener('click', closePrint);
   $('save').addEventListener('click', savePng);
 
@@ -1228,7 +1277,17 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
     else if (key === 'z') doUndo();
     else if (key === 'p') { if (!busy()) openPrint(false); }
     else if (key === 'c') doComb();
-    else if ((key === ' ' || key === 'enter') && document.activeElement === canvas) {
+    else if (key.indexOf('arrow') === 0 && document.activeElement === canvas) {
+      e.preventDefault();
+      const stepSize = e.shiftKey ? 0.01 : 0.04;
+      const p = lastPos || { x: 0.5, y: 0.5 };
+      lastPos = {
+        x: clamp01(p.x + (key === 'arrowright' ? stepSize : key === 'arrowleft' ? -stepSize : 0)),
+        y: clamp01(p.y + (key === 'arrowdown' ? stepSize : key === 'arrowup' ? -stepSize : 0))
+      };
+      keyCursor = true;
+      kick();
+    } else if ((key === ' ' || key === 'enter') && document.activeElement === canvas) {
       e.preventDefault();
       const p = lastPos || { x: 0.5, y: 0.5 };
       if (!busy()) { play({ t: 'd', x: Core.toGrid(p.x), y: Core.toGrid(p.y), r: Math.round(0.07 * Q), k: ink }); say('Dropped'); }
@@ -1245,9 +1304,12 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   window.addEventListener('resize', fit);
 
   function loadSaved() {
-    let code = '';
-    if (hosted && location.hash.indexOf('#p=') === 0 && location.hash.length <= 8003) code = location.hash.slice(3);
-    let list = Core.decode(code);
+    let list = [];
+    fromLink = false;
+    if (hosted && location.hash.indexOf('#p=') === 0 && location.hash.length <= HASH_MAX + 3) {
+      list = Core.decode(location.hash.slice(3), LINK_MAX_PATH);
+      fromLink = list.length > 0;
+    }
     if (!list.length) {
       try { list = Core.decode(localStorage.getItem(SAVE_KEY) || ''); } catch (e) { list = []; }
     }
@@ -1267,6 +1329,14 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   try { seen = localStorage.getItem(SEEN_KEY) === '1'; } catch (e) { /* ignore */ }
   if (!ops.length && !seen && !reduce.matches) startIntro();
   else kick();
+  window.addEventListener('hashchange', () => {
+    if (!hosted || busy()) return;
+    queue = [];
+    finishAnim();
+    loadSaved();
+    mirror();
+    kick();
+  });
   window.addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
 })();
