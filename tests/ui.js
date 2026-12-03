@@ -143,7 +143,7 @@ async function main() {
     await sleep(1500);
     await shot(path.join(tmp, 'ui-surprise-mid.png'));
     check('surprise plays moves one by one', await waitFor("Number(document.body.dataset.ops) >= 8", 12000));
-    await sleep(2500);
+    check('surprise finishes', await waitFor("document.body.dataset.playing === 'no'", 12000));
     check('surprise leaves ink on the tray', (await inkAmount()) > 500);
     await shot(path.join(tmp, 'ui-surprise.png'));
     await js(`window.__saved = []; URL.createObjectURL = (b) => { window.__saved.push(b.size + ':' + b.type); return 'blob:test'; };

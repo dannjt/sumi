@@ -46,6 +46,7 @@
     document.body.dataset.verts = String(Core.vertexCount(state));
     document.body.dataset.layers = String(state.layers.length);
     document.body.dataset.print = printState;
+    document.body.dataset.playing = anim || queue.length ? 'yes' : 'no';
     document.body.dataset.intro = intro ? 'on' : 'off';
     const last = ops[ops.length - 1];
     document.body.dataset.last = last ? last.t + (last.t === 'd' ? ':' + last.r : '') : '';

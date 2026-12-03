@@ -62,7 +62,8 @@
   }
 
   /* cut: water erases ink instead of painting water colour (used for prints) */
-  function drawLayers(ctx, layers, size, cut) {
+  function drawLayers(ctx, layers, size, cut, off) {
+    const o = off || 0;
     const edgeWidth = Math.max(0.8, size * 0.0011);
     ctx.lineJoin = 'round';
     ctx.lineWidth = edgeWidth;
@@ -72,8 +73,8 @@
       const col = COLORS[l.k];
       const erase = cut && l.k === 2;
       ctx.beginPath();
-      ctx.moveTo(p[0] * size, p[1] * size);
-      for (let i = 2; i < n; i += 2) ctx.lineTo(p[i] * size, p[i + 1] * size);
+      ctx.moveTo(p[0] * size + o, p[1] * size + o);
+      for (let i = 2; i < n; i += 2) ctx.lineTo(p[i] * size + o, p[i + 1] * size + o);
       ctx.closePath();
       ctx.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
       ctx.fillStyle = erase ? '#000' : col.fill;
@@ -145,11 +146,9 @@
     const c = document.createElement('canvas');
     c.width = c.height = width;
     const g = c.getContext('2d');
-    const m = Math.round(width * 0.08);
-    const inner = width - 2 * m;
     const phase = [r() * 6.28, r() * 6.28, r() * 6.28, r() * 6.28];
     const jitter = (t) => Math.sin(t * 61 + phase[0]) * 0.45 + Math.sin(t * 143 + phase[1]) * 0.3 + Math.sin(t * 311 + phase[2]) * 0.25;
-    const amp = width * 0.0045, inset = width * 0.012;
+    const amp = width * 0.0035, inset = width * 0.004;
     g.beginPath();
     const steps = 480;
     for (let i = 0; i < steps; i++) {
@@ -165,13 +164,14 @@
     g.clip();
     g.fillStyle = PAPER;
     g.fillRect(0, 0, width, width);
+    /* the paper shows a little more than the tray, so ink that left the tray still prints */
     const ink = document.createElement('canvas');
-    ink.width = ink.height = inner;
+    ink.width = ink.height = width;
     const ig = ink.getContext('2d');
-    if (state) drawLayers(ig, state.layers, inner, true);
+    if (state) drawLayers(ig, state.layers, width / 1.2, true, width / 12);
     /* ink soaks into paper: transparent where the tray was bare */
     g.globalCompositeOperation = 'multiply';
-    g.drawImage(ink, m, m);
+    g.drawImage(ink, 0, 0);
     const grain2 = grainCanvas(256, 29);
     g.fillStyle = g.createPattern(grain2, 'repeat');
     g.fillRect(0, 0, width, width);

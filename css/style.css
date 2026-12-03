@@ -6,7 +6,7 @@
   --accent: #D9432B;
   --water: #E9E3D6;
   --font: "Shippori Mincho", Georgia, "Times New Roman", serif;
-  --tray: min(calc(100vw - 32px), calc(100svh - 300px));
+  --tray: min(calc(100vw - 32px), calc(100svh - 308px));
 }
 
 * { box-sizing: border-box; }
@@ -34,7 +34,7 @@ header {
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 8px;
+  margin-bottom: 16px;
 }
 h1 {
   margin: 0;
@@ -123,7 +123,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
 /* the paper print: a little bigger than the tray so the rough edge hides the water */
 .print {
   position: absolute;
-  inset: -4%;
+  inset: -2%;
   z-index: 2;
   transform: translateY(-120%) rotate(-3deg);
   opacity: 0;
@@ -156,7 +156,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
 }
 
 @media (max-width: 380px) {
-  :root { --tray: min(calc(100vw - 24px), calc(100svh - 280px)); }
+  :root { --tray: min(calc(100vw - 24px), calc(100svh - 308px)); }
   body { padding-inline: 12px; }
 }
 
