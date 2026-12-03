@@ -77,6 +77,8 @@
   function save() {
     if (intro) return;
     const code = Core.encode(ops);
+    /* never overwrite a good save with one that would not load back */
+    if (Core.decode(code).length !== ops.length) return;
     try { localStorage.setItem(SAVE_KEY, code); } catch (e) { /* storage may be off */ }
     if (hosted) {
       try { history.replaceState(null, '', ops.length && code.length <= 6000 ? '#p=' + code : location.pathname + location.search); } catch (e) { /* ignore */ }
@@ -189,6 +191,12 @@
     Core.segment(state, last[0] / Q, last[1] / Q, gx / Q, gy / Q);
     drag.pts.push(gx, gy);
     drag.last = [gx, gy];
+    /* a very long scribble is saved in pieces that join end to end */
+    if (drag.pts.length >= Core.MAX_STROKE - 4) {
+      ops.push({ t: 's', p: drag.pts });
+      afterCommit();
+      drag.pts = [gx, gy];
+    }
   }
 
   canvas.addEventListener('pointermove', (e) => {
@@ -420,7 +428,7 @@
     const key = e.key.toLowerCase();
     if (key === '1' || key === '2' || key === '3') setInk(Number(key) - 1);
     else if (key === 'z') doUndo();
-    else if (key === 'p') openPrint(false);
+    else if (key === 'p') { if (!busy()) openPrint(false); }
     else if (key === 'c') doComb();
     else if ((key === ' ' || key === 'enter') && document.activeElement === canvas) {
       e.preventDefault();
@@ -440,7 +448,7 @@
 
   function loadSaved() {
     let code = '';
-    if (hosted && location.hash.indexOf('#p=') === 0) code = location.hash.slice(3);
+    if (hosted && location.hash.indexOf('#p=') === 0 && location.hash.length <= 8003) code = location.hash.slice(3);
     let list = Core.decode(code);
     if (!list.length) {
       try { list = Core.decode(localStorage.getItem(SAVE_KEY) || ''); } catch (e) { list = []; }

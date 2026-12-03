@@ -24,6 +24,7 @@ body {
   background: var(--paper);
   font: 500 1rem/1.4 var(--font);
   overflow-x: hidden;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 

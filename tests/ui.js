@@ -140,6 +140,25 @@ async function main() {
       return (await js("document.getElementById('undo').disabled")) === true && (await num('ops')) === 0;
     })());
 
+    /* a very long scribble must survive a reload */
+    await js("document.getElementById('clear').click()");
+    await js(`(() => {
+      const c = document.getElementById('canvas'), r = c.getBoundingClientRect();
+      const fire = (type, x, y) => c.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 5, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: r.left + r.width * x, clientY: r.top + r.height * y, isPrimary: true, pointerType: 'mouse' }));
+      fire('pointerdown', 0.5, 0.5);
+      for (let i = 1; i <= 3000; i++) { const a = i * 0.07, rad = 0.002 + i * 0.00012; fire('pointermove', 0.5 + Math.cos(a) * rad, 0.5 + Math.sin(a) * rad); }
+      fire('pointerup', 0.5, 0.5);
+    })()`);
+    await sleep(800);
+    const scribbleOps = await num('ops'), scribbleVerts = await num('verts');
+    check('a long scribble is split into pieces', scribbleOps >= 2, scribbleOps);
+    await open(diskUrl);
+    check('a long scribble survives a reload', (await num('ops')) === scribbleOps && (await num('verts')) === scribbleVerts, [scribbleOps, scribbleVerts, await num('ops'), await num('verts')]);
+    await js("document.getElementById('undo').click()");
+    await js("document.getElementById('undo').click()");
+    await js("document.getElementById('undo').click()");
+    await js("document.getElementById('undo').click()");
+
     /* ---------- keyboard ---------- */
     await js("document.getElementById('canvas').focus()");
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: '2', text: '2' });

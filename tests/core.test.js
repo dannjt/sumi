@@ -115,7 +115,7 @@ test('encode then decode gives the same ops', () => {
 
 test('bad share links give an empty list', () => {
   const bad = ['', 'x', '!!!', 'e30', 'W1swXV0', btoa('[[0,1,2,3,9]]'), btoa('[[0,-1,2,3,0]]'), btoa('[[1,0,5]]'),
-    btoa('[[2,1,2,3]]'), btoa('{"a":1}'), 'A'.repeat(200000), btoa(JSON.stringify(Array(2000).fill([3]))),
+    btoa('[[2,1,2,3]]'), btoa('{"a":1}'), 'A'.repeat(200000), btoa(JSON.stringify(Array(C.MAX_OPS + 1).fill([3]))),
     btoa('[[0,1,2,3,4]'), btoa('[[0,NaN,2,3,0]]'), btoa('[["0",1,2,3,0]]'), btoa('[[0,1.5,2,3,0]]')];
   for (const b of bad) assert.deepEqual(C.decode(b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')), [], b.slice(0, 20));
   assert.deepEqual(C.decode(null), []);
@@ -174,4 +174,13 @@ test('the opening and every shipped surprise are valid and survive a share link'
     assert.ok(finite(s));
     assert.ok(s.layers.length > 5);
   }
+});
+
+test('long patterns still load, and too-long ones are refused whole', () => {
+  const ops = Array.from({ length: C.MAX_OPS }, (_, i) => C.dropOp((i % 97) / 97, (i % 89) / 89, 0.05, i % 3));
+  assert.equal(C.decode(C.encode(ops)).length, C.MAX_OPS);
+  assert.deepEqual(C.decode(C.encode(ops.concat([ops[0]]))), []);
+  const stroke = { t: 's', p: Array.from({ length: C.MAX_STROKE }, (_, i) => (i * 7) % 4097) };
+  assert.equal(C.decode(C.encode([stroke])).length, 1);
+  assert.deepEqual(C.decode(C.encode([{ t: 's', p: stroke.p.concat([1, 2]) }])), []);
 });

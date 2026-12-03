@@ -11,8 +11,9 @@
   const EDGE = 0.006;        // longest edge before a polygon gets more points
   const FLAT = 0.00012;      // how far a point may sit off its neighbours before it is kept
   const MAX_VERTS = 120000;
-  const MAX_OPS = 1500;
-  const MAX_NUMS = 40000;    // numbers across all strokes in one pattern
+  const MAX_OPS = 3000;
+  const MAX_NUMS = 300000;   // numbers across all strokes in one pattern
+  const MAX_STROKE = 4000;   // numbers in one stroke before the app starts a new one
   const R_MIN = 0.045;
   const R_MAX = 0.16;
   const SIGMA = 0.055;       // reach of the stylus
@@ -269,7 +270,7 @@
   /* strict: anything odd gives an empty list */
   function decode(text) {
     try {
-      if (typeof text !== 'string' || text.length === 0 || text.length > 120000) return [];
+      if (typeof text !== 'string' || text.length === 0 || text.length > 2500000) return [];
       if (!/^[A-Za-z0-9_-]+$/.test(text)) return [];
       const b64 = text.replace(/-/g, '+').replace(/_/g, '/');
       const rows = JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)));
@@ -282,7 +283,7 @@
           ops.push({ t: 'd', x: r[1], y: r[2], r: r[3], k: r[4] });
         } else if (r[0] === 1 && r.length === 3 && isInt(r[1], 0, 3) && isInt(r[2], 40, 400)) {
           ops.push({ t: 'c', a: r[1], s: r[2] });
-        } else if (r[0] === 2 && r.length >= 5 && r.length % 2 === 1 && r.length <= 4001) {
+        } else if (r[0] === 2 && r.length >= 5 && r.length % 2 === 1 && r.length <= MAX_STROKE + 1) {
           const p = r.slice(1);
           if (!p.every((v) => isInt(v, 0, Q))) return [];
           nums += p.length;
@@ -381,7 +382,7 @@
   }
 
   return {
-    Q, EDGE, MAX_VERTS, MAX_OPS, R_MIN, R_MAX, SIGMA, MIN_MOVE, INK, DIRS,
+    Q, EDGE, MAX_VERTS, MAX_OPS, MAX_STROKE, R_MIN, R_MAX, SIGMA, MIN_MOVE, INK, DIRS,
     toGrid, emptyState, cloneState, vertexCount, circle, area, resample, simplify, tidy,
     drop, comb, swirl, segment, step, replay, encode, decode, mulberry32, dropOp, pathStroke, surprise, intro
   };

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ny4smZ4nKfnbEU2mERfQ6L4FFkXl9T4CN0cO7SQIy80=' 'sha256-VacSK70DqV7m0PGk9t7U6gaaPao/EwOWxmdFmf+L9t8=' 'sha256-l1AeqbbVm92BVMPFyqJd4n6iYlX4X2VAQiI9/facLQQ='; style-src 'sha256-cKBD3c3pvd5uaZs3HLBRLhWr2U61boiChZs2Qe/O/TQ=' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NS/5AHXEt/fNSrUuV20R3IrvmCPeqWtrYUCy70iAemQ=' 'sha256-VacSK70DqV7m0PGk9t7U6gaaPao/EwOWxmdFmf+L9t8=' 'sha256-y00Eoza5zh/gxbZI04Lr13gsKxCdhDa9COKbN9zGzhA='; style-src 'sha256-pPMARis1Azukah37vrYip6yV7129Naw60d31guw6ww4=' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>sumi</title>
 <meta name="description" content="Drop ink on water. Rake it. Pull a print.">
 <meta name="theme-color" content="#F3EEE4">
@@ -35,6 +35,7 @@ body {
   background: var(--paper);
   font: 500 1rem/1.4 var(--font);
   overflow-x: hidden;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -232,8 +233,9 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   const EDGE = 0.006;        // longest edge before a polygon gets more points
   const FLAT = 0.00012;      // how far a point may sit off its neighbours before it is kept
   const MAX_VERTS = 120000;
-  const MAX_OPS = 1500;
-  const MAX_NUMS = 40000;    // numbers across all strokes in one pattern
+  const MAX_OPS = 3000;
+  const MAX_NUMS = 300000;   // numbers across all strokes in one pattern
+  const MAX_STROKE = 4000;   // numbers in one stroke before the app starts a new one
   const R_MIN = 0.045;
   const R_MAX = 0.16;
   const SIGMA = 0.055;       // reach of the stylus
@@ -490,7 +492,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   /* strict: anything odd gives an empty list */
   function decode(text) {
     try {
-      if (typeof text !== 'string' || text.length === 0 || text.length > 120000) return [];
+      if (typeof text !== 'string' || text.length === 0 || text.length > 2500000) return [];
       if (!/^[A-Za-z0-9_-]+$/.test(text)) return [];
       const b64 = text.replace(/-/g, '+').replace(/_/g, '/');
       const rows = JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)));
@@ -503,7 +505,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
           ops.push({ t: 'd', x: r[1], y: r[2], r: r[3], k: r[4] });
         } else if (r[0] === 1 && r.length === 3 && isInt(r[1], 0, 3) && isInt(r[2], 40, 400)) {
           ops.push({ t: 'c', a: r[1], s: r[2] });
-        } else if (r[0] === 2 && r.length >= 5 && r.length % 2 === 1 && r.length <= 4001) {
+        } else if (r[0] === 2 && r.length >= 5 && r.length % 2 === 1 && r.length <= MAX_STROKE + 1) {
           const p = r.slice(1);
           if (!p.every((v) => isInt(v, 0, Q))) return [];
           nums += p.length;
@@ -602,7 +604,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   }
 
   return {
-    Q, EDGE, MAX_VERTS, MAX_OPS, R_MIN, R_MAX, SIGMA, MIN_MOVE, INK, DIRS,
+    Q, EDGE, MAX_VERTS, MAX_OPS, MAX_STROKE, R_MIN, R_MAX, SIGMA, MIN_MOVE, INK, DIRS,
     toGrid, emptyState, cloneState, vertexCount, circle, area, resample, simplify, tidy,
     drop, comb, swirl, segment, step, replay, encode, decode, mulberry32, dropOp, pathStroke, surprise, intro
   };
@@ -873,6 +875,8 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   function save() {
     if (intro) return;
     const code = Core.encode(ops);
+    /* never overwrite a good save with one that would not load back */
+    if (Core.decode(code).length !== ops.length) return;
     try { localStorage.setItem(SAVE_KEY, code); } catch (e) { /* storage may be off */ }
     if (hosted) {
       try { history.replaceState(null, '', ops.length && code.length <= 6000 ? '#p=' + code : location.pathname + location.search); } catch (e) { /* ignore */ }
@@ -985,6 +989,12 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
     Core.segment(state, last[0] / Q, last[1] / Q, gx / Q, gy / Q);
     drag.pts.push(gx, gy);
     drag.last = [gx, gy];
+    /* a very long scribble is saved in pieces that join end to end */
+    if (drag.pts.length >= Core.MAX_STROKE - 4) {
+      ops.push({ t: 's', p: drag.pts });
+      afterCommit();
+      drag.pts = [gx, gy];
+    }
   }
 
   canvas.addEventListener('pointermove', (e) => {
@@ -1216,7 +1226,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
     const key = e.key.toLowerCase();
     if (key === '1' || key === '2' || key === '3') setInk(Number(key) - 1);
     else if (key === 'z') doUndo();
-    else if (key === 'p') openPrint(false);
+    else if (key === 'p') { if (!busy()) openPrint(false); }
     else if (key === 'c') doComb();
     else if ((key === ' ' || key === 'enter') && document.activeElement === canvas) {
       e.preventDefault();
@@ -1236,7 +1246,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
 
   function loadSaved() {
     let code = '';
-    if (hosted && location.hash.indexOf('#p=') === 0) code = location.hash.slice(3);
+    if (hosted && location.hash.indexOf('#p=') === 0 && location.hash.length <= 8003) code = location.hash.slice(3);
     let list = Core.decode(code);
     if (!list.length) {
       try { list = Core.decode(localStorage.getItem(SAVE_KEY) || ''); } catch (e) { list = []; }
