@@ -91,8 +91,24 @@ async function main() {
     check('a tap skips the intro', await waitFor("document.body.dataset.intro === 'off'", 2000));
     check('skipping drops nothing', (await num('ops')) === 0);
 
-    /* ---------- tray basics ---------- */
+    /* leaving in the middle of the intro must not save its ink */
+    await open(diskUrl, { seen: false, pre: "localStorage.clear();" });
+    await sleep(2000);
+    check('ink is falling mid-intro', (await num('ops')) > 3);
     await open(diskUrl);
+    check('leaving mid-intro saves nothing', (await num('ops')) === 0 && (await num('layers')) === 0, [await num('ops'), await num('layers')]);
+
+    /* replaying the intro from the wordmark gives the tray back */
+    await open(diskUrl);
+    await tap(0.3, 0.3);
+    await sleep(500);
+    await js("document.getElementById('mark').click()");
+    check('wordmark replays the intro', await waitFor("document.body.dataset.intro === 'on'", 2000));
+    check('replayed intro ends by itself', await waitFor("document.body.dataset.intro === 'off'", 14000));
+    check('the tray comes back after a replay', (await num('ops')) === 1 && (await num('layers')) === 1, [await num('ops'), await num('layers')]);
+
+    /* ---------- tray basics ---------- */
+    await open(diskUrl, { pre: "localStorage.removeItem('sumi.p');" });
     await tap(0.5, 0.5);
     await sleep(600);
     check('tap drops ink', (await num('ops')) === 1 && (await num('layers')) === 1);

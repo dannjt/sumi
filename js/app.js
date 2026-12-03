@@ -75,6 +75,7 @@
   }
 
   function save() {
+    if (intro) return;
     const code = Core.encode(ops);
     try { localStorage.setItem(SAVE_KEY, code); } catch (e) { /* storage may be off */ }
     if (hosted) {
@@ -375,6 +376,8 @@
   /* ---------- intro ---------- */
 
   function startIntro() {
+    clearTimeout(saveTimer);
+    save();
     intro = true;
     ops = [];
     state = Core.emptyState();
@@ -459,4 +462,5 @@
   if (!ops.length && !seen && !reduce.matches) startIntro();
   else kick();
   window.addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
 })();

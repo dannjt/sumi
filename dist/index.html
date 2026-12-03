@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ny4smZ4nKfnbEU2mERfQ6L4FFkXl9T4CN0cO7SQIy80=' 'sha256-VacSK70DqV7m0PGk9t7U6gaaPao/EwOWxmdFmf+L9t8=' 'sha256-4xTkdmcked5hTgfiexmTkrMzkYGw/WIatVsfQe76fF0='; style-src 'sha256-nlRxy0xEh4MKjffJR276nI1ggLfhuAl3iqp8wPVX0rM=' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ny4smZ4nKfnbEU2mERfQ6L4FFkXl9T4CN0cO7SQIy80=' 'sha256-VacSK70DqV7m0PGk9t7U6gaaPao/EwOWxmdFmf+L9t8=' 'sha256-l1AeqbbVm92BVMPFyqJd4n6iYlX4X2VAQiI9/facLQQ='; style-src 'sha256-cKBD3c3pvd5uaZs3HLBRLhWr2U61boiChZs2Qe/O/TQ=' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>sumi</title>
 <meta name="description" content="Drop ink on water. Rake it. Pull a print.">
 <meta name="theme-color" content="#F3EEE4">
@@ -80,6 +80,7 @@ canvas#canvas {
   cursor: crosshair;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 canvas#canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
@@ -870,6 +871,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   }
 
   function save() {
+    if (intro) return;
     const code = Core.encode(ops);
     try { localStorage.setItem(SAVE_KEY, code); } catch (e) { /* storage may be off */ }
     if (hosted) {
@@ -1170,6 +1172,8 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   /* ---------- intro ---------- */
 
   function startIntro() {
+    clearTimeout(saveTimer);
+    save();
     intro = true;
     ops = [];
     state = Core.emptyState();
@@ -1254,6 +1258,7 @@ button.accent:hover { background: var(--accent); color: var(--paper); }
   if (!ops.length && !seen && !reduce.matches) startIntro();
   else kick();
   window.addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
 })();
 </script>
 </body>
