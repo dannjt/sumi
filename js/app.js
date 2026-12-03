@@ -47,6 +47,8 @@
     document.body.dataset.layers = String(state.layers.length);
     document.body.dataset.print = printState;
     document.body.dataset.intro = intro ? 'on' : 'off';
+    const last = ops[ops.length - 1];
+    document.body.dataset.last = last ? last.t + (last.t === 'd' ? ':' + last.r : '') : '';
     $('hint').hidden = ops.length > 0 || intro;
     $('undo').disabled = ops.length === 0;
     $('clear').disabled = ops.length === 0 || ops[ops.length - 1].t === 'x';
@@ -154,8 +156,8 @@
 
   /* ---------- pointer ---------- */
 
-  function holdRadius(now) {
-    const t = (now - drag.t0) / 1000;
+  function holdRadius(now, d) {
+    const t = (now - (d || drag).t0) / 1000;
     return Math.min(Core.R_MAX, Core.R_MIN + 0.09 * t);
   }
 
@@ -212,7 +214,7 @@
     if (cancelled) {
       if (d.mode === 'rake') rebuild();
     } else if (d.mode === 'hold') {
-      const r = Math.round(holdRadius(performance.now()) * Q);
+      const r = Math.round(holdRadius(performance.now(), d) * Q);
       play({ t: 'd', x: Core.toGrid(d.x), y: Core.toGrid(d.y), r, k: ink });
       say(['Sumi', 'Vermilion', 'Water'][ink] + ' dropped');
     } else if (d.pts.length >= 4) {
