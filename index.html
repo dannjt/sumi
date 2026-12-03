@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>sumi</title>
+<meta name="description" content="Drop ink on water. Rake it. Pull a print.">
+<meta name="theme-color" content="#F3EEE4">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500&amp;display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1 id="mark">sumi</h1>
+  <p class="hint" id="hint">Tap to drop. Hold to grow it. Drag to rake.</p>
+</header>
+<main>
+  <div class="stage">
+    <div class="tray" id="tray">
+      <canvas id="canvas" tabindex="0" role="img" aria-label="A tray of still water with floating ink. Tap to drop ink, drag to rake it."></canvas>
+      <div class="print" id="print" hidden>
+        <canvas id="print-canvas" role="img" aria-label="Paper print of the ink pattern"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="rail" id="rail" role="toolbar" aria-label="Tools">
+    <div class="inks" role="group" aria-label="Ink">
+      <button class="ink" data-ink="0" aria-pressed="true" aria-label="Sumi ink" title="Sumi (1)"></button>
+      <button class="ink" data-ink="1" aria-pressed="false" aria-label="Vermilion ink" title="Vermilion (2)"></button>
+      <button class="ink" data-ink="2" aria-pressed="false" aria-label="Clear water" title="Water (3)"></button>
+    </div>
+    <div class="row">
+      <button id="comb" title="Pull a comb across (C)">Comb</button>
+      <button id="dir" aria-label="Comb direction: right" title="Comb direction">&rarr;</button>
+    </div>
+    <div class="row">
+      <button id="undo" title="Undo (Z)">Undo</button>
+      <button id="clear" title="Clear the tray">Clear</button>
+    </div>
+    <div class="row">
+      <button id="surprise" title="Play a pattern">Surprise</button>
+      <button id="print-open" class="accent" title="Pull a print (P)">Print</button>
+    </div>
+  </div>
+  <div class="rail print-bar" id="print-bar" hidden>
+    <div class="row">
+      <button id="save" class="accent">Save</button>
+      <button id="close">Close</button>
+    </div>
+  </div>
+</main>
+<div class="visually-hidden" id="status" role="status" aria-live="polite"></div>
+<script src="js/core.js"></script>
+<script src="js/render.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

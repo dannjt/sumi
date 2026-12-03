@@ -362,9 +362,27 @@
     return ops;
   }
 
+  /* the opening: fourteen drops on one spot, then one slow pull of the stylus */
+  function intro() {
+    const ops = [];
+    const inks = [0, 2, 0, 1, 0, 2, 0, 2];
+    let r = 0.15;
+    for (let i = 0; i < 14; i++) {
+      ops.push(dropOp(0.5, 0.5, r, inks[i % inks.length]));
+      r *= 0.9;
+    }
+    const pts = [];
+    for (let i = 0; i <= 90; i++) {
+      const t = i / 90;
+      pts.push([0.06 + 0.88 * t, 0.5 + 0.2 * Math.sin(t * 1.25 * Math.PI * 2)]);
+    }
+    ops.push(pathStroke(pts));
+    return ops;
+  }
+
   return {
     Q, EDGE, MAX_VERTS, MAX_OPS, R_MIN, R_MAX, SIGMA, MIN_MOVE, INK, DIRS,
     toGrid, emptyState, cloneState, vertexCount, circle, area, resample, simplify, tidy,
-    drop, comb, swirl, segment, step, replay, encode, decode, mulberry32, dropOp, pathStroke, surprise
+    drop, comb, swirl, segment, step, replay, encode, decode, mulberry32, dropOp, pathStroke, surprise, intro
   };
 });

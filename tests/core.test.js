@@ -164,3 +164,14 @@ test('partial steps (for animation) never break', () => {
     assert.ok(finite(s));
   }
 });
+
+test('the opening and every shipped surprise are valid and survive a share link', () => {
+  const lists = [C.intro()].concat([38, 2, 40, 36, 11, 42].map((s) => C.surprise(s)));
+  for (const ops of lists) {
+    assert.ok(ops.every(Boolean));
+    assert.deepEqual(C.decode(C.encode(ops)), ops);
+    const s = C.replay(ops);
+    assert.ok(finite(s));
+    assert.ok(s.layers.length > 5);
+  }
+});
